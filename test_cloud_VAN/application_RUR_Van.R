@@ -283,9 +283,6 @@ nu_beta <- unname(barma$coefficients['nu'])
 nu_karma <- unname(karma$coefficients['nu'])
 nu_uwarma <- unname(uwarma$coefficients['nu'])
 
-# MAE compara medianas; RMSE compara medias.
-# Na RUR, KARMA e UWARMA, mu representa a mediana.
-# Na BARMA, mu representa a media.
 
 s_rur <- -log1p(-mu_rur)
 c_rur <- -log1p(-q)
@@ -302,7 +299,6 @@ media_karma <- exp(
   log(b_karma) + lbeta(1 + 1 / nu_karma, b_karma)
 )
 
-# Media Unit-Weibull: integral numerica da funcao quantil.
 
 u <- (seq_len(2000) - .5) / 2000
 media_uwarma <- numeric(length(y))
@@ -524,7 +520,7 @@ results_outsample <- results_outsample[order(results_outsample$MAE), ]
 print(results_outsample, row.names = FALSE, digits = 6)
 
 #########################
-# Plots comparativos
+#plots comparativos
 
 print(
   ggplot(table_aic, aes(reorder(modelo, AIC), AIC)) +
