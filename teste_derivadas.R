@@ -1,34 +1,51 @@
-#primeira derivada
+tau <- 0.5
+mu <- 0.4
+y <- 0.25
+eps <- 1e-5
 
-tau <- .2
-mu <- .2
-y <- .2
+t <- log(1 - y)
+a <- log(1 - mu)
+c_tau <- log(1 - tau)
+h_t <- 2 * c_tau * t^2 - a^2 * (t - 1)
 
-expand_primeira <- 
+pdf_rur <- function(x) {
+  2 * log(1 - tau) * log(1 - x) /
+    ((1 - x) * log(1 - mu)^2) *
+    (1 - tau)^(log(1 - x)^2 / log(1 - mu)^2)
+}
+
+# PRIMEIRA DERIVADA -------------------------------------------------------
+
+d1_numerica <- (pdf_rur(y + eps) - pdf_rur(y - eps)) / (2 * eps)
+
+d1_expandida <-
   -(2 * log(1 - tau) *
       (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2) *
       (2 * log(1 - tau) * log(1 - y)^2 -
          log(1 - mu)^2 * (log(1 - y) - 1))) /
   ((y - 1)^2 * log(1 - mu)^4)
 
-print(expand_primeira)
-
-
-
-simplificada_primeira <- 
+d1_simplificada <-
   -(2 * log(1 - tau) * (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2)) /
   ((y - 1)^2 * log(1 - mu)^4) *
   (2 * log(1 - tau) * log(1 - y)^2 -
      log(1 - mu)^2 * (log(1 - y) - 1))
 
+d1_tac <-
+  -(2 * c_tau * (1 - tau)^((t / a)^2)) / ((y - 1)^2 * a^4) * h_t
 
-print(simplificada_primeira)
+print(c(
+  numerica = d1_numerica,
+  expandida = d1_expandida,
+  simplificada = d1_simplificada,
+  formula_tac = d1_tac
+))
 
+# SEGUNDA DERIVADA --------------------------------------------------------
 
-#segunda derivada
+d2_numerica <- (pdf_rur(y + eps) - 2 * pdf_rur(y) + pdf_rur(y - eps)) / eps^2
 
-
-expandida_segunda <- 
+d2_expandida <-
   -(2 * log(1 - tau) *
       (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2) *
       (-6 * log(1 - mu)^2 * log(1 - tau) *
@@ -37,11 +54,7 @@ expandida_segunda <-
          4 * log(1 - tau)^2 * log(1 - y)^3)) /
   ((y - 1)^3 * log(1 - mu)^6)
 
-
-print(expandida_segunda)
-
-
-simplificada_segunda_1 <- 
+d2_simplificada_1 <-
   (4 * log(1 - tau)^2 * log(1 - y) *
      (2 * log(1 - tau) * log(1 - y)^2 -
         log(1 - mu)^2 * (log(1 - y) - 1)) *
@@ -58,53 +71,62 @@ simplificada_segunda_1 <-
      (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2)) /
   ((y - 1)^2 * log(1 - mu)^4)
 
-print(simplificada_segunda_1)
-
-
-simplificada_segunda_2 <- 
+d2_simplificada_2 <-
   (2 * log(1 - tau) * (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2)) /
   ((y - 1)^3 * log(1 - mu)^4) *
-  (log(1 - mu)^2 - 4 * log(1 - tau) * log(1 - y) -
+  (log(1 - mu)^2 - 4 * log(1 - tau) * log(1 - y) +
      2 * (2 * log(1 - tau) * log(1 - y)^2 -
             log(1 - mu)^2 * (log(1 - y) - 1)) *
      (1 - log(1 - tau) * log(1 - y) / log(1 - mu)^2))
 
-print(simplificada_segunda_2)
+d2_tac <-
+  (2 * c_tau * (1 - tau)^((t / a)^2)) / ((y - 1)^3 * a^4) *
+  (a^2 - 4 * c_tau * t + 2 * h_t * (1 - c_tau * t / a^2))
 
+print(c(
+  numerica = d2_numerica,
+  expandida = d2_expandida,
+  simplificada_1 = d2_simplificada_1,
+  simplificada_2 = d2_simplificada_2,
+  formula_tac = d2_tac
+))
 
+# MODA E AVALIACAO EM y0 --------------------------------------------------
 
-#############################################
-
-rm(list = ls())
-
-mu <- 0.4
-tau <- 0.5
-
-pdf <- function(y) {
-  2 * log(1 - tau) * log(1 - y) /
-    ((1 - y) * log(1 - mu)^2) *
-    (1 - tau)^(log(1 - y)^2 / log(1 - mu)^2)
-}
-
-# Moda 
-y0 <- 1 - exp(
+y0_log <- 1 - exp(
   (log(1 - mu)^2 +
      sqrt(log(1 - mu)^4 - 8 * log(1 - tau) * log(1 - mu)^2)) /
     (4 * log(1 - tau))
 )
 
-pico <- optimize(pdf, interval = c(0, 1),
-                 maximum = TRUE, tol = 1e-12)
+t0 <- (a^2 + sqrt(a^4 - 8 * c_tau * a^2)) / (4 * c_tau)
+y0_tac <- 1 - exp(t0)
+h_t0 <- 2 * c_tau * t0^2 - a^2 * t0 + a^2
 
-h <- 0.00001
-primeira <- (pdf(y0 + h) - pdf(y0 - h)) / (2 * h)
-segunda <- (pdf(y0 + h) - 2 * pdf(y0) +
-              pdf(y0 - h)) / h^2
+pico <- optimize(pdf_rur, interval = c(0, 1), maximum = TRUE, tol = 1e-12)
 
-print(c(moda_formula = y0,
-        moda__R = pico$maximum,
-        primeira_derivada = primeira,
-        segunda_derivada = segunda), digits = 10)
+d1_y0_num <- (pdf_rur(y0_tac + eps) - pdf_rur(y0_tac - eps)) / (2 * eps)
+d2_y0_num <- (pdf_rur(y0_tac + eps) - 2 * pdf_rur(y0_tac) +
+                pdf_rur(y0_tac - eps)) / eps^2
 
+d2_y0_tac <-
+  (2 * c_tau * (1 - tau)^((t0 / a)^2)) / ((y0_tac - 1)^3 * a^4) *
+  (a^2 - 4 * c_tau * t0)
 
+fator_t0 <- a^2 - 4 * c_tau * t0
+fator_raiz <- -sqrt(a^4 - 8 * c_tau * a^2)
 
+print(c(
+  moda_log = y0_log,
+  moda_tac = y0_tac,
+  moda_R = pico$maximum,
+  h_t0 = h_t0
+), digits = 10)
+
+print(c(
+  d1_y0_num = d1_y0_num,
+  d2_y0_num = d2_y0_num,
+  d2_y0_tac = d2_y0_tac,
+  fator_t0 = fator_t0,
+  fator_raiz = fator_raiz
+), digits = 10)
